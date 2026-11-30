@@ -1,0 +1,157 @@
+// ===== Game logic =====
+// Game state, the merge rules, placing pieces, HOLD and the best score.
+
+let grid, queue, score, highest, gameOver;
+let hold = 0;          // tier of the crystal in the HOLD box (0 = empty)
+let screen = "start";  // "start" = how-to-play page, "play" = the game
+let hover = null;      // board cell under the mouse, as {r, c}, or null
+let armed = null;      // touchscreens: cell tapped once (previewing), tap again to place
+let lastPointer = "mouse";  // "mouse", "touch" or "pen": what the player last pressed with
+
+// Best score is saved in localStorage like the mute setting, so it survives reloads
+let best = 0;
+try { best = Number(localStorage.getItem("best")) || 0; } catch (e) {}
+let bestAtStart = 0;   // best score when this game began (to detect a new best)
+
+function randomPiece() {
+  // Mostly low tiers so the board fills up if you don't merge well
+  const r = Math.random();
+  if (r < 0.6) return 1;
+  if (r < 0.9) return 2;
+  return 3;
+}
+
+function reset() {
+  grid = [];
+  for (let r = 0; r < SIZE; r++) grid.push(new Array(SIZE).fill(0)); // 0 = empty
+  queue = [randomPiece(), randomPiece(), randomPiece(), randomPiece()]; // current + next 3
+  score = 0;
+  highest = 1;
+  gameOver = false;
+  bestAtStart = best;
+  hold = 0;
+  armed = null;
+  anims = [];
+  popups = [];
+  sparkles = [];
+  shakes = [];
+  draw();
+}
+
+// HOLD: put the NOW crystal aside. If HOLD already has one, they swap.
+// If HOLD was empty, the conveyor moves forward to give you a new NOW crystal.
+function holdPiece() {
+  if (hold === 0) {
+    hold = queue.shift();
+    queue.push(randomPiece());
+  } else {
+    [hold, queue[0]] = [queue[0], hold];   // swap the two
+  }
+  playChime(392, 0);                       // low blip
+  draw();
+}
+
+function neighbors(r, c) {
+  // Orthogonal only: up, down, left, right
+  return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]
+    .filter(([a, b]) => a >= 0 && a < SIZE && b >= 0 && b < SIZE);
+}
+
+// The merge rules. Works out what happens after a piece lands at (r, c) and
+// updates the grid `g` it's given. It takes the grid as a parameter so the
+// hover preview can run it on a copy without changing the real board.
+// Returns one entry per merge step: { tier, matches, cleared }
+//   tier:    tier of the crystals that merged
+//   matches: neighbor cells [row, col] absorbed into (r, c)
+//   cleared: only for a tier 7 shatter, the cells [row, col, tier] it cleared
+//
+// Merge rule: every matching neighbor gets absorbed into the placed cell, which
+// goes up ONE tier. Then check again from the new tier, so chains can happen.
+// Tier 7s can't go higher, so instead they shatter and clear the 3x3 area.
+function mergeSteps(g, r, c) {
+  const steps = [];
+  while (true) {
+    const tier = g[r][c];
+    const matches = neighbors(r, c).filter(([a, b]) => g[a][b] === tier);
+    if (matches.length === 0) break;
+    for (const [a, b] of matches) g[a][b] = 0;
+
+    if (tier < MAX_TIER) {
+      g[r][c] = tier + 1;
+      steps.push({ tier, matches, cleared: null });
+      continue;                          // check for a chain from the new tier
+    }
+
+    // Shatter: clear the merge cell and every crystal in the 3x3 area around it
+    const cleared = [];
+    for (let a = r - 1; a <= r + 1; a++) {
+      for (let b = c - 1; b <= c + 1; b++) {
+        if (a >= 0 && a < SIZE && b >= 0 && b < SIZE && g[a][b] !== 0) {
+          cleared.push([a, b, g[a][b]]);
+          g[a][b] = 0;
+        }
+      }
+    }
+    steps.push({ tier, matches, cleared });
+    break;                               // the merge cell is empty now, so the chain ends
+  }
+  return steps;
+}
+
+// Runs the merge rules on the real board and adds the animations, sounds,
+// score and popups for each step
+function resolveMerges(r, c) {
+  const t0 = performance.now();
+  mergeSteps(grid, r, c).forEach((step, i) => {
+    const chain = i + 1;                 // longer chains = bigger multiplier
+    const start = t0 + i * SLIDE_MS;     // each step starts after the previous slide
+    const land = start + SLIDE_MS;       // when the slide finishes
+    for (const [a, b] of step.matches) {
+      anims.push({ type: "slide", r: a, c: b, tr: r, tc: c, tier: step.tier, start });
+    }
+
+    let gained, text;
+    if (step.cleared) {
+      for (const [a, b, tier] of step.cleared) {
+        anims.push({ type: "shatter", r: a, c: b, tier, start: land });
+        spawnSparkles(a, b, COLORS[tier], 6, 220, land);
+      }
+      anims.push({ type: "blast", r, c, start: land });
+      spawnSparkles(r, c, "#fff", 16, 320, land);    // extra white burst in the middle
+      shakes.push({ start: land, power: 6 });
+      playShatterSound(land - t0);
+      gained = SHATTER_POINTS * chain;
+      text = `SHATTER +${gained}`;
+    } else {
+      const newTier = step.tier + 1;
+      anims.push({ type: "pop", r, c, tier: newTier, start: land });
+      spawnSparkles(r, c, COLORS[newTier], 10, 200, land);
+      if (chain >= 3) shakes.push({ start: land, power: 3 });  // small shake on long chains
+      playMergeSound(newTier, land - t0);
+      highest = Math.max(highest, newTier);
+      gained = POINTS[newTier] * chain;
+      text = chain > 1 ? `+${gained} x${chain}` : `+${gained}`;
+    }
+    score += gained;
+    popups.push({ r, c, text, tier: Math.min(step.tier + 1, MAX_TIER), start: land });
+  });
+}
+
+function boardFull() {
+  return grid.every(row => row.every(cell => cell !== 0));
+}
+
+function placePiece(r, c) {
+  if (grid[r][c] !== 0) return;          // only empty cells
+  grid[r][c] = queue.shift();            // take current piece
+  queue.push(randomPiece());             // conveyor moves forward
+  resolveMerges(r, c);
+
+  // Keep the best score up to date (and saved) as soon as you pass it
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem("best", best); } catch (e) {}
+  }
+  if (boardFull()) gameOver = true;
+  startLoop();
+}

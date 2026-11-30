@@ -1,0 +1,32 @@
+/* Press Start 2P is drawn on an 8px grid, so sizes that are multiples of 8 stay sharp */
+body { background: #1b1b2f; color: #eee; font-family: "Press Start 2P", monospace;
+       display: flex; flex-direction: column; align-items: center; margin: 0; }
+/* Hard drop shadow (no blur), one font pixel (24px / 8 = 3px) down and right */
+h1 { margin: 24px 0 20px; font-size: 24px; font-weight: normal;
+     color: #ffe066; text-shadow: 3px 3px #0d0d1a; }
+
+/* Pixel frames: four hard box-shadows, one per side, make a 4px border whose
+   corners are left empty, the same cut-corner look as the tiles on the canvas. */
+canvas { background: #24243e; cursor: pointer;
+         box-shadow: 0 -4px #3d3d6b, 0 4px #3d3d6b, -4px 0 #3d3d6b, 4px 0 #3d3d6b;
+         /* Phone support: shrink to fit narrow screens (height follows automatically).
+            Clicks still land on the right cell because the code scales mouse positions. */
+         width: min(460px, calc(100vw - 32px)); height: auto;
+         image-rendering: pixelated;      /* stay blocky (not blurry) when scaled */
+         touch-action: manipulation; }    /* no double-tap zoom when tapping fast */
+
+/* Smaller title on narrow phone screens so it fits on one line */
+@media (max-width: 480px) {
+  h1 { font-size: 16px; text-shadow: 2px 2px #0d0d1a; }
+}
+
+/* The button is styled like a canvas tile: light top/left edge, shadow bottom/right */
+button { --edge: #555; --light: #3d3d6b; --dark: #26264a;
+         margin: 28px 0; padding: 12px 16px; border: none; border-radius: 0;
+         font-family: inherit; font-size: 8px; line-height: 1; color: #eee;
+         background: #2f2f52; cursor: pointer;
+         box-shadow: inset 4px 4px var(--light), inset -4px -4px var(--dark),
+                     0 -4px var(--edge), 0 4px var(--edge), -4px 0 var(--edge), 4px 0 var(--edge); }
+button:hover, button:focus-visible { --edge: #ffe066; outline: none; }
+/* Pressed: swap light and shadow so it looks pushed in */
+button:active { --light: #26264a; --dark: #3d3d6b; }
