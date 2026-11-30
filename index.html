@@ -40,6 +40,13 @@ const SLIDE_MS = 120;  // how long a crystal takes to slide in
 const POP_MS = 180;    // how long the pop lasts
 let anims = [];
 
+// Score popups: "+points" text that floats up from the merge cell and fades out.
+// Kept in their own list because they last longer, and you shouldn't have to
+// wait for them to finish before placing the next piece.
+const POPUP_MS = 700;  // how long a popup stays on screen
+let popups = [];
+let looping = false;   // true while the animation loop is running
+
 // ===== Game logic =====
 function randomPiece() {
   // Mostly low tiers so the board fills up if you don't merge well
@@ -57,6 +64,7 @@ function reset() {
   highest = 1;
   gameOver = false;
   anims = [];
+  popups = [];
   draw();
 }
 
@@ -86,8 +94,13 @@ function resolveMerges(r, c) {
     grid[r][c] = tier + 1;
     anims.push({ type: "pop", r, c, tier: tier + 1, start: start + SLIDE_MS });
     chain++;
-    score += POINTS[tier + 1] * chain;   // longer chains = bigger multiplier
+    const gained = POINTS[tier + 1] * chain;   // longer chains = bigger multiplier
+    score += gained;
     highest = Math.max(highest, tier + 1);
+
+    // Popup appears when this step's pop lands; show the multiplier on chains
+    const text = chain > 1 ? `+${gained} x${chain}` : `+${gained}`;
+    popups.push({ r, c, text, tier: tier + 1, start: start + SLIDE_MS });
   }
 }
 
@@ -105,16 +118,25 @@ function placePiece(r, c) {
     gameOver = true;
     best = Math.max(best, score);
   }
-  if (anims.length > 0) requestAnimationFrame(animate);
-  else draw();
+  startLoop();
 }
 
-// Redraw every frame until all merge animations are done
+// Start the animation loop if it isn't already running
+// (the flag stops two loops from running at once)
+function startLoop() {
+  if (looping) return;
+  looping = true;
+  requestAnimationFrame(animate);
+}
+
+// Redraw every frame until all merge animations and popups are done
 function animate() {
   const now = performance.now();
   anims = anims.filter(a => now < a.start + (a.type === "slide" ? SLIDE_MS : POP_MS));
+  popups = popups.filter(p => now < p.start + POPUP_MS);
   draw();
-  if (anims.length > 0) requestAnimationFrame(animate);
+  if (anims.length > 0 || popups.length > 0) requestAnimationFrame(animate);
+  else looping = false;
 }
 
 // ===== Input =====
@@ -227,6 +249,24 @@ function draw() {
       ctx.globalAlpha = 1;
     }
   }
+
+  // Score popups: float up about 35px and fade out
+  ctx.font = "bold 20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#1b1b2f";                        // dark outline so text stays readable
+  for (const p of popups) {
+    if (now < p.start) continue;                      // its merge hasn't happened yet
+    const t = (now - p.start) / POPUP_MS;             // 0 -> 1
+    const x = GRID_X + p.c * CELL + CELL / 2;
+    const y = GRID_Y + p.r * CELL + CELL / 2 - 20 - 35 * t;
+    ctx.globalAlpha = 1 - t * t;                      // stays solid, then fades quickly
+    ctx.strokeText(p.text, x, y);
+    ctx.fillStyle = COLORS[p.tier];
+    ctx.fillText(p.text, x, y);
+  }
+  ctx.globalAlpha = 1;
 
   // Score line
   ctx.fillStyle = "#eee";
