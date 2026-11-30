@@ -23,10 +23,12 @@
 <!-- The game's code, split by topic. These are plain scripts that share
      variables, so the ORDER MATTERS: each file can use what the files above it
      created. main.js goes last because it starts the game. -->
-<script src="js/config.js"></script>        <!-- settings: sizes, layout, colors, points -->
+<script src="js/config.js"></script>        <!-- settings: sizes, layout, colors, points, levels -->
+<script src="js/records.js"></script>       <!-- top 5 scores for each mode, saved in the browser -->
 <script src="js/sound.js"></script>         <!-- chimes and the mute button -->
 <script src="js/effects.js"></script>       <!-- animations, popups, sparkles, shake, animation loop -->
-<script src="js/game.js"></script>          <!-- game state and rules: merging, placing, HOLD, best score -->
+<script src="js/game.js"></script>          <!-- game state and rules: merging, placing, HOLD, levels -->
+<script src="js/timer.js"></script>         <!-- timed mode: time limit per move -->
 <script src="js/sprites.js"></script>       <!-- pixel-art crystal sprites -->
 <script src="js/conveyor.js"></script>      <!-- NOW/NEXT boxes and the moving belt -->
 <script src="js/draw.js"></script>          <!-- tiles, text helpers, draw() and the game over panel -->

@@ -38,10 +38,14 @@ const SPAWN = [60, 30, 10];
 // because they're worth more points. Rocks just take up space.)
 // Numbers tuned by simulating hundreds of games.
 // In the simulations about half of games reach level 4 and 15% reach level 5.
+// `time` = seconds per move in TIMED mode before the crystal drops by itself.
 const LEVELS = [
-  { score: 0,    rocks: 0 },
-  { score: 400,  rocks: 3 },
-  { score: 1200, rocks: 6 },
-  { score: 2400, rocks: 9 },
-  { score: 4000, rocks: 12 },
+  { score: 0,    rocks: 0,  time: 5 },
+  { score: 400,  rocks: 3,  time: 4.5 },
+  { score: 1200, rocks: 6,  time: 4 },
+  { score: 2400, rocks: 9,  time: 3.5 },
+  { score: 4000, rocks: 12, time: 3 },
 ];
+
+// Game modes. Each one keeps its own top 5 scores.
+const MODES = ["classic", "timed"];

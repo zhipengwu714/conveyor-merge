@@ -3,9 +3,8 @@
 
 canvas.addEventListener("click", (e) => {
   initAudio();                           // turn sound on (needs a click first)
-  if (screen === "start") {              // leave the start page and begin a game
-    screen = "play";
-    reset();
+  if (screen === "start") {              // tabs and mode buttons (start-screen.js)
+    startScreenClick(canvasPoint(e));
     return;
   }
   if (anims.length > 0) return;          // wait for the merge animation to finish
@@ -39,6 +38,7 @@ canvas.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; });
 
 // H key = hold (same as clicking the HOLD box)
 document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;   // e.g. Ctrl+H = browser history
   if ((e.key === "h" || e.key === "H") && screen === "play" && !gameOver && anims.length === 0) {
     holdPiece();
   }
@@ -46,6 +46,7 @@ document.addEventListener("keydown", (e) => {
 
 // Track which cell the mouse is over, for the hover preview
 canvas.addEventListener("mousemove", (e) => {
+  mousePos = canvasPoint(e);             // for start page button highlights
   const cell = cellAt(e);
   const key = (h) => (h ? h.r + "," + h.c : "none");   // e.g. "2,3"
   const changed = key(cell) !== key(hover);
@@ -54,6 +55,7 @@ canvas.addEventListener("mousemove", (e) => {
 });
 canvas.addEventListener("mouseleave", () => {
   hover = null;
+  mousePos = null;
   if (!looping) draw();
 });
 

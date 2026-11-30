@@ -73,6 +73,13 @@ Hovering over a cell (or tapping it once on a phone) shows a faded copy of the c
 
 - *Why:* chains are hard to predict in your head. The preview turns them into something the player can learn to see.
 
+### 4.8 Two modes: Classic and Timed
+**Classic** has no timer. **Timed** gives each move a time limit (5 seconds at level 1, down to 3 seconds at level 5), shown as a bar that turns from green to yellow to red. If it runs out, the conveyor drops the crystal on a random empty cell. The timer waits while merges animate, and it pauses if the browser tab is hidden.
+
+- *Why:* Classic rewards careful planning; Timed tests how quickly a player can read the board, and it makes the "conveyor" theme literal, since the belt keeps moving whether you're ready or not. Speeding up with each level adds a second kind of rising pressure on top of the rocks.
+- *Why pause during merge animations:* otherwise a long chain, the best thing a player can do, would cost them time.
+- Each mode has its own top 5 list, because timed scores aren't comparable to classic ones.
+
 ## 5. Look, sound and feel
 
 - **Pixel art made in code.** Crystals, tiles, the belt and rocks are all drawn from code at startup, with no image files. Each tier has its own color, gets bigger as the tier rises, and shows its number in the corner, so tiers can be told apart without relying on color alone.
@@ -103,11 +110,11 @@ With the final settings, about 99% of simulated games reached level 2, 86% reach
 
 ## 7. User experience
 
-- **How-to-play start page** before the first game, with a shorter, larger-text version on phones.
+- **Start page** with two tabs (How to play, Top scores) and a button for each mode. On phones the instructions switch to a shorter, larger-text version.
 - **Phone support:** the game scales to the screen. Because touchscreens can't hover, the first tap shows the preview and the second tap places the crystal.
-- **No lost games by accident:** RESTART and MENU need a second click during a game.
-- **End-of-game summary:** final score, "NEW BEST!", and stats (crystals placed, merges, longest chain, shatters, highest tier, level reached) to give players a reason to try again.
-- **Best score** is saved in the browser.
+- **No lost games by accident:** RESTART and MENU need a second click during a game. A game you quit still counts toward your top 5.
+- **End-of-game summary:** final score, your place in the top 5 ("NEW BEST!" or "#3 ON YOUR TOP 5"), stats (crystals placed, merges, longest chain, shatters, highest tier, level reached, and crystals dropped in timed mode), and the top 5 list with this game highlighted. It gives players a reason to try again.
+- **Top 5 scores** for each mode are saved in the browser.
 
 ## 8. Playtesting
 
@@ -128,13 +135,16 @@ With the final settings, about 99% of simulated games reached level 2, 86% reach
 - The merge rules live in one function that works on any copy of the board. The game, the preview and the balancing simulation all use it, so they can't disagree.
 - Animations are stored with start times and calculated from the clock each frame. Merges, popups, sparkles and the belt can play at the same time, and only merge animations block the next move.
 
+**Testing.** Besides playing it, I ran an automated stress test in the browser. It performed tens of thousands of random actions (clicks, taps, HOLD, keyboard shortcuts, RESTART and MENU, both modes, time passing) and, after every action, checked that the game state was still valid. For example: the board only holds real tiers, "game over" happens exactly when the board is full, the level always matches the score, and the top 5 lists stay sorted. It found no problems. A code review before that found and fixed three bugs:
+- the game could stop responding to clicks in a browser without Web Audio
+- keyboard shortcuts also fired with Ctrl/Cmd (Cmd+M on a Mac muted the game) and repeated when a key was held down
+- the game over panel shook along with the screen shake
+
 ## 10. Known issues and future work
 
 - **Known issues:** the small labels (HOLD, NOW, NEXT and the tier numbers) get quite small on phones, and the pixel font needs an internet connection (offline, the game falls back to a plain monospace font).
 - **Possible additions:**
   - one undo per game
   - background music
-  - a timed mode where the conveyor places the crystal if you wait too long
-  - a local top-5 scoreboard
   - more sound effects
   - bundling the font so the game works fully offline

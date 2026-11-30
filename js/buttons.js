@@ -28,20 +28,21 @@ function clickWithConfirm(button, label, action) {
   action();
 }
 
-// RESTART: start a fresh game (also works from the start page)
+// RESTART: start a fresh game in the same mode (also works from the start page)
 restartButton.addEventListener("click", () => {
   clickWithConfirm(restartButton, "RESTART", () => {
+    if (gameInProgress()) saveResult();  // a quit game's score still counts
     initAudio();
     screen = "play";
     reset();
   });
 });
 
-// MENU: back to the how-to-play page
+// MENU: back to the start page
 menuButton.addEventListener("click", () => {
   clickWithConfirm(menuButton, "MENU", () => {
+    if (gameInProgress()) saveResult();
     screen = "start";
     reset();                             // clears the board; draw() shows the start page
-    startLoop();                         // keeps "CLICK TO START" blinking
   });
 });

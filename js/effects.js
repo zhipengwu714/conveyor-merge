@@ -59,16 +59,18 @@ function startLoop() {
 }
 
 // Redraw every frame until all merge animations and popups are done.
-// On the start page it keeps going so "CLICK TO START" can blink.
+// It also keeps going on the start page (button hover highlights) and during
+// a timed game (the timer bar).
 function animate() {
   const now = performance.now();
   anims = anims.filter(a => now < a.start + DURATION[a.type]);
   popups = popups.filter(p => now < p.start + POPUP_MS);
   sparkles = sparkles.filter(s => now < s.start + SPARKLE_MS);
   shakes = shakes.filter(s => now < s.start + SHAKE_MS);
+  updateTimer(now);                      // timed mode (timer.js)
   draw();
   const busy = anims.length + popups.length + sparkles.length + shakes.length > 0
-    || conveyorMoving(now);
+    || conveyorMoving(now) || timerRunning();
   if (busy || screen === "start") requestAnimationFrame(animate);
   else looping = false;
 }

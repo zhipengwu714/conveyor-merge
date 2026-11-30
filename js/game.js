@@ -1,19 +1,16 @@
 // ===== Game logic =====
-// Game state, the merge rules, placing pieces, HOLD, levels and the best score.
+// Game state, the merge rules, placing pieces, HOLD, levels and saving results.
 
 let grid, queue, score, highest, gameOver;
+let mode = "classic";  // "classic" or "timed" (see timer.js)
 let level = 1;         // difficulty level (see LEVELS in config.js)
 let stats;             // this game's numbers for the game over screen
+let rank = 0;          // where this game landed in the top 5 (1 = new best, 0 = not in it)
 let hold = 0;          // tier of the crystal in the HOLD box (0 = empty)
-let screen = "start";  // "start" = how-to-play page, "play" = the game
+let screen = "start";  // "start" = start page, "play" = the game
 let hover = null;      // board cell under the mouse, as {r, c}, or null
 let armed = null;      // touchscreens: cell tapped once (previewing), tap again to place
 let lastPointer = "mouse";  // "mouse", "touch" or "pen": what the player last pressed with
-
-// Best score is saved in localStorage like the mute setting, so it survives reloads
-let best = 0;
-try { best = Number(localStorage.getItem("best")) || 0; } catch (e) {}
-let bestAtStart = 0;   // best score when this game began (to detect a new best)
 
 // Pick the next piece for the conveyor: sometimes a rock (depending on the
 // level), otherwise a crystal using the SPAWN chances.
@@ -41,8 +38,8 @@ function reset() {
   queue = [randomPiece(), randomPiece(), randomPiece(), randomPiece()]; // current + next 3
   highest = 1;
   gameOver = false;
-  bestAtStart = best;
-  stats = { placed: 0, merges: 0, longestChain: 0, shatters: 0 };
+  rank = 0;
+  stats = { placed: 0, merges: 0, longestChain: 0, shatters: 0, dropped: 0 };
   hold = 0;
   armed = null;
   anims = [];
@@ -50,7 +47,15 @@ function reset() {
   sparkles = [];
   shakes = [];
   beltStart = -Infinity;                 // conveyor isn't moving
+  resetTimer();                          // timed mode: full time for the first move
   draw();
+  startLoop();                           // the timed mode's timer bar needs the loop running
+}
+
+// Save the score of a game that's ending (game over, or the player quit with
+// RESTART/MENU). Only counts games where at least one crystal was placed.
+function saveResult() {
+  if (stats.placed > 0) rank = addTopScore(mode, score, level);
 }
 
 // HOLD: put the NOW crystal aside. If HOLD already has one, they swap.
@@ -183,11 +188,10 @@ function placePiece(r, c) {
     playChime(1046.5, delay + 90);
   }
 
-  // Keep the best score up to date (and saved) as soon as you pass it
-  if (score > best) {
-    best = score;
-    try { localStorage.setItem("best", best); } catch (e) {}
+  if (boardFull()) {
+    gameOver = true;
+    saveResult();                        // add to the top 5
   }
-  if (boardFull()) gameOver = true;
+  resetTimer();                          // timed mode: full time for the next move
   startLoop();
 }

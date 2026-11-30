@@ -24,14 +24,23 @@ function toggleMute() {
 updateMuteButton();   // show the saved setting when the page loads
 muteButton.addEventListener("click", toggleMute);
 document.addEventListener("keydown", (e) => {
+  // Ignore Ctrl/Cmd/Alt combos (like Cmd+M, which minimizes the window on a Mac)
+  // and the repeats you get from holding a key down
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.key === "m" || e.key === "M") toggleMute();
 });
 
 function initAudio() {
   // Browsers only allow sound after the player interacts with the page,
   // so this runs on click instead of when the page loads.
-  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-  if (audio.state === "suspended") audio.resume();
+  // try/catch: if the browser has no Web Audio at all, the game still works,
+  // just silently (otherwise the error would stop every click from working).
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+  } catch (e) {
+    audio = null;
+  }
 }
 
 // Short chime for a merge into `tier`, played `delayMs` from now

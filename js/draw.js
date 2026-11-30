@@ -87,6 +87,7 @@ function draw() {
   }
 
   drawConveyor(now);                     // NOW, NEXT and the belt (conveyor.js)
+  drawTimerBar(now);                     // timed mode only (timer.js)
 
   // Hover preview: try the move on a copy of the board to see what it would do,
   // then color those cells' tile outlines
@@ -206,33 +207,48 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
-  // Score: big on the first line, best and top tier smaller underneath
+  // Score: big on the first line, mode, best, top tier and level underneath
   // (the pixel font is wide, so everything on one line wouldn't fit)
   const mid = canvas.width / 2;
+  const best = Math.max(bestScore(mode), score);      // counts this game once you pass it
   pixelText(`SCORE ${score}`, mid, 552, 16, "#eee", "shadow");
-  pixelText(`BEST ${best}   TOP TIER ${highest}   LEVEL ${level}`, mid, 576, 8, "#aaa");
+  pixelText(`${mode.toUpperCase()}   BEST ${best}   TOP TIER ${highest}   LEVEL ${level}`,
+    mid, 576, 8, "#aaa");
 
-  if (gameOver && anims.length === 0) drawGameOver();
   ctx.restore();                         // undo the screen shake shift
+  // Game over panel is drawn after the shake is undone, so it doesn't shake
+  if (gameOver && anims.length === 0) drawGameOver();
 }
 
-// Game over: darken the board, then a pixel panel with the score and stats.
+// Game over: darken the board, then a pixel panel with the score, this game's
+// stats and the top 5 for this mode.
 // (draw() waits until the last merge animation finishes before showing it.)
 function drawGameOver() {
   const mid = canvas.width / 2;
-  const left = mid - 172, top = 132, width = 344;
+  const left = mid - 172, top = 40, width = 344;
+  const right = left + width;
   ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  drawTile(left, top, width, 336, "#ff6b9d");
+  drawTile(left, top, width, 508, "#ff6b9d");
 
   ctx.textAlign = "center";
   pixelText("GAME OVER", mid, top + 44, 32, "#ff6b9d", "shadow");
-  pixelText(`FINAL SCORE ${score}`, mid, top + 92, 16, "#fff", "shadow");
-  if (score > bestAtStart) {             // beat the best score from before this game
-    pixelText("NEW BEST!", mid, top + 124, 16, "#ffe066", "shadow");
-  }
+  pixelText(mode.toUpperCase() + " MODE", mid, top + 72, 8, "#aaa");
+  pixelText(`FINAL SCORE ${score}`, mid, top + 100, 16, "#fff", "shadow");
+  if (rank === 1) pixelText("NEW BEST!", mid, top + 130, 16, "#ffe066", "shadow");
+  else if (rank > 1) pixelText(`#${rank} ON YOUR TOP 5`, mid, top + 130, 16, "#ffe066", "shadow");
 
-  // Stats table: name on the left, number on the right
+  // A label on the left and a value on the right, for the two tables below
+  const row = (y, name, value, color) => {
+    ctx.textAlign = "left";
+    pixelText(name, left + 36, y, 8, color);
+    ctx.textAlign = "right";
+    pixelText(String(value), right - 36, y, 8, color);
+  };
+
+  // This game's stats
+  ctx.textAlign = "center";
+  pixelText("THIS GAME", mid, top + 164, 8, "#ffe066");
   const rows = [
     ["CRYSTALS PLACED", stats.placed],
     ["MERGES", stats.merges],
@@ -241,14 +257,26 @@ function drawGameOver() {
     ["HIGHEST TIER", highest],
     ["LEVEL REACHED", level],
   ];
-  rows.forEach(([name, value], i) => {
-    const y = top + 164 + i * 20;
-    ctx.textAlign = "left";
-    pixelText(name, left + 36, y, 8, "#aaa");
-    ctx.textAlign = "right";
-    pixelText(String(value), left + width - 36, y, 8, "#fff");
-  });
+  if (mode === "timed") rows.push(["DROPPED (TOO SLOW)", stats.dropped]);
+  rows.forEach(([name, value], i) => row(top + 186 + i * 18, name, value, "#ccc"));
+
+  // Top 5 for this mode, with this game's score highlighted.
+  // It starts right under the stats (timed mode has one more stats row).
+  const top5Y = top + 186 + rows.length * 18 + 24;
+  ctx.textAlign = "center";
+  pixelText("TOP 5", mid, top5Y, 8, "#ffe066");
+  const list = topScores[mode];
+  for (let i = 0; i < 5; i++) {
+    const y = top5Y + 22 + i * 18;
+    if (i < list.length) {
+      const e = list[i];
+      const color = i + 1 === rank ? "#ffe066" : "#ccc";    // this game = yellow
+      row(y, `${i + 1}. ${e.score}`, e.level ? `LEVEL ${e.level}` : "", color);
+    } else {
+      row(y, `${i + 1}. ---`, "", "#555");
+    }
+  }
 
   ctx.textAlign = "center";
-  pixelText("CLICK TO PLAY AGAIN", mid, top + 304, 8, "#aaa");
+  pixelText("CLICK TO PLAY AGAIN", mid, top + 476, 8, "#aaa");
 }
