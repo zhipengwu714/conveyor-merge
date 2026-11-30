@@ -3,25 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>Conveyor Merge</title>
+<!-- Pixel font from Google Fonts. Needs internet; without it the page falls back to monospace. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-  body { background: #1b1b2f; color: #eee; font-family: sans-serif;
+  /* Press Start 2P is drawn on an 8px grid, so sizes that are multiples of 8 stay sharp */
+  body { background: #1b1b2f; color: #eee; font-family: "Press Start 2P", monospace;
          display: flex; flex-direction: column; align-items: center; margin: 0; }
-  h1 { margin: 16px 0 8px; }
+  h1 { margin: 24px 0 16px; font-size: 24px; font-weight: normal; }
   canvas { background: #24243e; border-radius: 8px; cursor: pointer; }
-  button { margin: 12px 0; padding: 8px 16px; font-size: 15px; color: #eee;
+  button { margin: 16px 0; padding: 10px 16px; font-family: inherit; font-size: 8px;
+           color: #eee; line-height: 1.5;
            background: #2f2f52; border: 2px solid #555; border-radius: 6px; cursor: pointer; }
   button:hover { border-color: #ffe066; }
 </style>
 </head>
 <body>
 <h1>Conveyor Merge</h1>
-<canvas id="game" width="420" height="570"></canvas>
-<button id="mute">🔊 Sound: On</button>
+<canvas id="game" width="420" height="590"></canvas>
+<button id="mute">🔊 SOUND: ON</button>
 
 <script>
 // ===== Setup =====
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+
+// Pixel font for all canvas text (loaded in the <head>). Use sizes that are multiples of 8.
+const FONT = '"Press Start 2P", monospace';
 
 const SIZE = 5;        // 5x5 grid
 const CELL = 76;       // cell size in pixels
@@ -67,7 +76,7 @@ let muted = false;
 try { muted = localStorage.getItem("muted") === "true"; } catch (e) {}
 
 function updateMuteButton() {
-  muteButton.textContent = muted ? "🔇 Sound: Off" : "🔊 Sound: On";
+  muteButton.textContent = muted ? "🔇 SOUND: OFF" : "🔊 SOUND: ON";
 }
 function toggleMute() {
   muted = !muted;
@@ -329,7 +338,7 @@ function draw() {
 
   // Conveyor queue
   ctx.fillStyle = "#aaa";
-  ctx.font = "14px sans-serif";
+  ctx.font = `8px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("NOW", 70, 20);
@@ -409,7 +418,7 @@ function draw() {
   }
 
   // Score popups: float up about 35px and fade out
-  ctx.font = "bold 20px sans-serif";
+  ctx.font = `16px ${FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 4;
@@ -426,27 +435,36 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
-  // Score line
-  ctx.fillStyle = "#eee";
-  ctx.font = "16px sans-serif";
+  // Score: big on the first line, best and top tier smaller underneath
+  // (the pixel font is wide, so everything on one line wouldn't fit)
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Score: ${score}    Best: ${best}    Top tier: ${highest}`, canvas.width / 2, 545);
+  ctx.fillStyle = "#eee";
+  ctx.font = `16px ${FONT}`;
+  ctx.fillText(`SCORE ${score}`, canvas.width / 2, 552);
+  ctx.fillStyle = "#aaa";
+  ctx.font = `8px ${FONT}`;
+  ctx.fillText(`BEST ${best}    TOP TIER ${highest}`, canvas.width / 2, 576);
 
   // Game over overlay (wait until the last merge animation finishes)
   if (gameOver && anims.length === 0) {
     ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#fff";
-    ctx.font = "bold 32px sans-serif";
-    ctx.fillText("Game Over", canvas.width / 2, 260);
-    ctx.font = "18px sans-serif";
-    ctx.fillText(`Final score: ${score}`, canvas.width / 2, 300);
-    ctx.fillText("Click to play again", canvas.width / 2, 335);
+    ctx.font = `32px ${FONT}`;
+    ctx.fillText("GAME OVER", canvas.width / 2, 260);
+    ctx.font = `16px ${FONT}`;
+    ctx.fillText(`FINAL SCORE ${score}`, canvas.width / 2, 310);
+    ctx.fillStyle = "#aaa";
+    ctx.font = `8px ${FONT}`;
+    ctx.fillText("CLICK TO PLAY AGAIN", canvas.width / 2, 345);
   }
 }
 
 reset();
+// The canvas can't use the pixel font until it has downloaded,
+// so draw once more when it's ready (if it never loads, monospace is used)
+document.fonts.load(`16px ${FONT}`).then(() => draw(), () => {});
 </script>
 </body>
 </html>
