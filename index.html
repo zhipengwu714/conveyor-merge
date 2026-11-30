@@ -58,14 +58,23 @@ let audio = null;
 // Musical note (in Hz) for each tier a merge creates. Index = tier.
 // They're from a pentatonic scale, so a chain sounds like a rising melody.
 const NOTES = [0, 0, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
-let muted = false;
-
-// Mute button below the canvas; the M key does the same thing
+// Mute button below the canvas; the M key does the same thing.
+// The setting is saved in localStorage (browser storage for this site), so it's
+// remembered next visit. try/catch is there because some browsers block storage
+// (for example in private mode); then the game just starts with sound on.
 const muteButton = document.getElementById("mute");
-function toggleMute() {
-  muted = !muted;
+let muted = false;
+try { muted = localStorage.getItem("muted") === "true"; } catch (e) {}
+
+function updateMuteButton() {
   muteButton.textContent = muted ? "🔇 Sound: Off" : "🔊 Sound: On";
 }
+function toggleMute() {
+  muted = !muted;
+  updateMuteButton();
+  try { localStorage.setItem("muted", muted); } catch (e) {}
+}
+updateMuteButton();   // show the saved setting when the page loads
 muteButton.addEventListener("click", toggleMute);
 document.addEventListener("keydown", (e) => {
   if (e.key === "m" || e.key === "M") toggleMute();
