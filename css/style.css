@@ -20,9 +20,13 @@ canvas { background: #24243e; cursor: pointer;
   h1 { font-size: 16px; text-shadow: 2px 2px #0d0d1a; }
 }
 
-/* The button is styled like a canvas tile: light top/left edge, shadow bottom/right */
+/* Row of buttons under the canvas (wraps onto two lines if the screen is narrow) */
+.buttons { display: flex; flex-wrap: wrap; justify-content: center;
+           gap: 20px 24px; margin: 28px 16px; }
+
+/* Buttons are styled like canvas tiles: light top/left edge, shadow bottom/right */
 button { --edge: #555; --light: #3d3d6b; --dark: #26264a;
-         margin: 28px 0; padding: 12px 16px; border: none; border-radius: 0;
+         padding: 12px 16px; border: none; border-radius: 0;
          font-family: inherit; font-size: 8px; line-height: 1; color: #eee;
          background: #2f2f52; cursor: pointer;
          box-shadow: inset 4px 4px var(--light), inset -4px -4px var(--dark),

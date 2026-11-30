@@ -10,6 +10,7 @@ const STEPS = [
   ["CLICK HOLD (OR PRESS H) TO SAVE A CRYSTAL", "FOR LATER. CLICK AGAIN TO SWAP IT BACK."],
   ["HOVER OVER A CELL TO PREVIEW YOUR MOVE.", "PHONE: TAP ONCE TO PREVIEW, TWICE TO PLACE."],
   ["THE GAME ENDS WHEN THE BOARD IS FULL."],
+  ["ROCKS SHOW UP AS YOUR SCORE GROWS. THEY", "DON'T MERGE, BUT A SHATTER CLEARS THEM."],  // last = rock bullet
 ];
 
 function drawStartScreen() {
@@ -26,7 +27,7 @@ function drawStartScreen() {
   }
   pixelText("MERGE YOUR WAY UP TO TIER 7", mid, 152, 8, "#aaa");
 
-  // Instructions, each with a small gem as the bullet point (one gem per tier)
+  // Instructions, each with a small gem as the bullet point (tiers 1-7, then a rock)
   ctx.textAlign = "left";
   let y = 188;
   STEPS.forEach((lines, i) => {
@@ -36,10 +37,10 @@ function drawStartScreen() {
   });
 
   ctx.textAlign = "center";
-  if (best > 0) pixelText(`BEST SCORE ${best}`, mid, 460, 8, "#ffe066");
-  pixelText("PRESS M TO MUTE SOUND", mid, 480, 8, "#aaa");
+  if (best > 0) pixelText(`BEST SCORE ${best}`, mid, 496, 8, "#ffe066");
+  pixelText("PRESS M TO MUTE SOUND", mid, 514, 8, "#aaa");
   // Blink: visible for half a second, hidden for half a second
   if (Math.floor(performance.now() / 500) % 2 === 0) {
-    pixelText("CLICK TO START", mid, 520, 16, "#fff", "shadow");
+    pixelText("CLICK TO START", mid, 544, 16, "#fff", "shadow");
   }
 }

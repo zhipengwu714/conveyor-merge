@@ -86,16 +86,7 @@ function draw() {
     pixelText("H", holdMid, 80, 8, "#555");          // hint: the H key
   }
 
-  drawTile(NOW_BOX.x, NOW_BOX.y, NOW_BOX.size, NOW_BOX.size, "#ffe066");  // yellow = placed next
-  drawCrystal(nowMid, 80, queue[0], PX_NOW);
-  drawDigit(nowMid + 30, 106, queue[0], 2);          // tier number in the box's bottom-right corner
-
-  for (let i = 1; i < queue.length; i++) {
-    const qx = NEXT_X + (i - 1) * 72 + 30;           // center of this NEXT box
-    drawTile(qx - 30, 50, 60, 60, "#555");
-    drawCrystal(qx, 80, queue[i], PX_NEXT);
-    drawDigit(qx + 16, 92, queue[i], 2);
-  }
+  drawConveyor(now);                     // NOW, NEXT and the belt (conveyor.js)
 
   // Hover preview: try the move on a copy of the board to see what it would do,
   // then color those cells' tile outlines
@@ -219,21 +210,45 @@ function draw() {
   // (the pixel font is wide, so everything on one line wouldn't fit)
   const mid = canvas.width / 2;
   pixelText(`SCORE ${score}`, mid, 552, 16, "#eee", "shadow");
-  pixelText(`BEST ${best}    TOP TIER ${highest}`, mid, 576, 8, "#aaa");
+  pixelText(`BEST ${best}   TOP TIER ${highest}   LEVEL ${level}`, mid, 576, 8, "#aaa");
 
-  // Game over: darken the board, then a pixel panel on top
-  // (waits until the last merge animation finishes)
-  if (gameOver && anims.length === 0) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawTile(mid - 172, 200, 344, 192, "#ff6b9d");
-    ctx.textAlign = "center";
-    pixelText("GAME OVER", mid, 244, 32, "#ff6b9d", "shadow");
-    pixelText(`FINAL SCORE ${score}`, mid, 292, 16, "#fff", "shadow");
-    if (score > bestAtStart) {           // beat the best score from before this game
-      pixelText("NEW BEST!", mid, 324, 16, "#ffe066", "shadow");
-    }
-    pixelText("CLICK TO PLAY AGAIN", mid, 364, 8, "#aaa");
-  }
+  if (gameOver && anims.length === 0) drawGameOver();
   ctx.restore();                         // undo the screen shake shift
+}
+
+// Game over: darken the board, then a pixel panel with the score and stats.
+// (draw() waits until the last merge animation finishes before showing it.)
+function drawGameOver() {
+  const mid = canvas.width / 2;
+  const left = mid - 172, top = 132, width = 344;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawTile(left, top, width, 336, "#ff6b9d");
+
+  ctx.textAlign = "center";
+  pixelText("GAME OVER", mid, top + 44, 32, "#ff6b9d", "shadow");
+  pixelText(`FINAL SCORE ${score}`, mid, top + 92, 16, "#fff", "shadow");
+  if (score > bestAtStart) {             // beat the best score from before this game
+    pixelText("NEW BEST!", mid, top + 124, 16, "#ffe066", "shadow");
+  }
+
+  // Stats table: name on the left, number on the right
+  const rows = [
+    ["CRYSTALS PLACED", stats.placed],
+    ["MERGES", stats.merges],
+    ["LONGEST CHAIN", stats.longestChain],
+    ["SHATTERS", stats.shatters],
+    ["HIGHEST TIER", highest],
+    ["LEVEL REACHED", level],
+  ];
+  rows.forEach(([name, value], i) => {
+    const y = top + 164 + i * 20;
+    ctx.textAlign = "left";
+    pixelText(name, left + 36, y, 8, "#aaa");
+    ctx.textAlign = "right";
+    pixelText(String(value), left + width - 36, y, 8, "#fff");
+  });
+
+  ctx.textAlign = "center";
+  pixelText("CLICK TO PLAY AGAIN", mid, top + 304, 8, "#aaa");
 }

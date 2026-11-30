@@ -14,7 +14,11 @@
 <body>
 <h1>Conveyor Merge</h1>
 <canvas id="game" width="460" height="590"></canvas>
-<button id="mute">SOUND: ON</button>
+<div class="buttons">
+  <button id="restart">RESTART</button>
+  <button id="menu">MENU</button>
+  <button id="mute">SOUND: ON</button>
+</div>
 
 <!-- The game's code, split by topic. These are plain scripts that share
      variables, so the ORDER MATTERS: each file can use what the files above it
@@ -24,9 +28,11 @@
 <script src="js/effects.js"></script>       <!-- animations, popups, sparkles, shake, animation loop -->
 <script src="js/game.js"></script>          <!-- game state and rules: merging, placing, HOLD, best score -->
 <script src="js/sprites.js"></script>       <!-- pixel-art crystal sprites -->
-<script src="js/draw.js"></script>          <!-- tiles, text helpers and draw() for the game screen -->
+<script src="js/conveyor.js"></script>      <!-- NOW/NEXT boxes and the moving belt -->
+<script src="js/draw.js"></script>          <!-- tiles, text helpers, draw() and the game over panel -->
 <script src="js/start-screen.js"></script>  <!-- how-to-play page -->
 <script src="js/input.js"></script>         <!-- mouse, touch and keyboard -->
+<script src="js/buttons.js"></script>       <!-- restart and menu buttons -->
 <script src="js/main.js"></script>          <!-- starts everything -->
 </body>
 </html>

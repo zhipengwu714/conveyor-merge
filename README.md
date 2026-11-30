@@ -16,7 +16,8 @@ A pixel-art merge puzzle game made with plain JavaScript and HTML5 Canvas.
 - Merges can **chain**: if the new crystal matches its neighbors, it merges again. Each step of a chain multiplies the points.
 - There are **7 tiers**. When two tier 7s touch, they **shatter** and clear every crystal in the 3×3 area around them.
 - Put a crystal in the **HOLD** box to save it for later, and swap it back when you need it.
-- The game ends when the board is full.
+- As your score grows you reach higher **levels**, and **rocks** start arriving on the conveyor. Rocks never merge; only a shatter clears them.
+- The game ends when the board is full. The game over screen shows your stats: crystals placed, merges, longest chain, shatters, highest tier and level reached.
 
 ## Controls
 
@@ -26,6 +27,7 @@ A pixel-art merge puzzle game made with plain JavaScript and HTML5 Canvas.
 | Place a crystal | Click an empty cell | Tap the same cell again |
 | Hold / swap | Click the HOLD box or press **H** | Tap the HOLD box |
 | Mute sound | Press **M** or the sound button | Sound button |
+| New game / back to menu | **RESTART** / **MENU** buttons (click twice during a game) | Same |
 
 The preview outlines the cell you're placing in (yellow), the crystals that would merge in (white), and the crystals a shatter would clear (pink).
 
@@ -43,12 +45,26 @@ The preview outlines the cell you're placing in (yellow), the crystals that woul
 
 Points are multiplied by the step number in a chain: the first merge ×1, the second ×2, the third ×3, and so on. Your best score is saved in your browser.
 
+## Levels
+
+| Level | Score needed | Rocks on the conveyor |
+| --- | --- | --- |
+| 1 | 0 | none |
+| 2 | 400 | 3% |
+| 3 | 1200 | 6% |
+| 4 | 2400 | 9% |
+| 5 | 4000 | 12% |
+
+These numbers were tuned by simulating hundreds of games with a simple bot. In those runs, about half the games reached level 4 and 15% reached level 5. An earlier idea, sending higher-tier crystals at higher levels, actually made the game *easier* in the simulations, since those crystals are worth more points. Rocks were used instead.
+
 ## Features
 
 - Pixel-art crystals, tiles and effects, all drawn in code (no image files)
 - Merge animations, floating score popups, pixel sparkles and screen shake
 - Sound effects generated with the Web Audio API (no audio files), with a mute setting that's remembered
-- Move preview, hold slot and a how-to-play start page
+- An animated conveyor belt that carries the next crystals into the NOW box
+- Difficulty levels with rocks, and a stats screen at game over
+- Move preview, hold slot, restart/menu buttons and a how-to-play start page
 - Best score saved between visits
 - Scales down to fit phone screens
 
@@ -66,14 +82,16 @@ The pixel font loads from Google Fonts, so it needs an internet connection. With
 ```
 index.html            the page: loads the stylesheet and scripts
 css/style.css         page styles (pixel borders, phone sizing)
-js/config.js          settings: board size, layout, colors, points
+js/config.js          settings: board size, layout, colors, points, levels
 js/sound.js           sound effects and the mute button
 js/effects.js         animations, score popups, sparkles, screen shake
-js/game.js            game state and rules: merging, placing, hold, best score
-js/sprites.js         pixel-art crystals drawn in code
-js/draw.js            tiles, text and drawing the game screen
+js/game.js            game state and rules: merging, placing, hold, levels, stats
+js/sprites.js         pixel-art crystals and rock drawn in code
+js/conveyor.js        NOW/NEXT boxes and the moving belt
+js/draw.js            tiles, text, the game screen and the game over panel
 js/start-screen.js    the how-to-play page
 js/input.js           mouse, touch and keyboard controls
+js/buttons.js         restart and menu buttons
 js/main.js            starts the game
 screenshots/          images for this README
 ```

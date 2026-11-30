@@ -1,7 +1,9 @@
 // ===== Game logic =====
-// Game state, the merge rules, placing pieces, HOLD and the best score.
+// Game state, the merge rules, placing pieces, HOLD, levels and the best score.
 
 let grid, queue, score, highest, gameOver;
+let level = 1;         // difficulty level (see LEVELS in config.js)
+let stats;             // this game's numbers for the game over screen
 let hold = 0;          // tier of the crystal in the HOLD box (0 = empty)
 let screen = "start";  // "start" = how-to-play page, "play" = the game
 let hover = null;      // board cell under the mouse, as {r, c}, or null
@@ -13,28 +15,41 @@ let best = 0;
 try { best = Number(localStorage.getItem("best")) || 0; } catch (e) {}
 let bestAtStart = 0;   // best score when this game began (to detect a new best)
 
+// Pick the next piece for the conveyor: sometimes a rock (depending on the
+// level), otherwise a crystal using the SPAWN chances.
+// Example: SPAWN [60, 30, 10] means 60% tier 1, 30% tier 2, 10% tier 3.
 function randomPiece() {
-  // Mostly low tiers so the board fills up if you don't merge well
-  const r = Math.random();
-  if (r < 0.6) return 1;
-  if (r < 0.9) return 2;
-  return 3;
+  if (Math.random() * 100 < LEVELS[level - 1].rocks) return ROCK;
+  let roll = Math.random() * 100;        // 0 to 100
+  for (let i = 0; i < SPAWN.length; i++) {
+    roll -= SPAWN[i];
+    if (roll < 0) return i + 1;
+  }
+  return 1;
+}
+
+// Which level a score has reached: the number of thresholds it has passed
+function levelFor(points) {
+  return LEVELS.filter(l => points >= l.score).length;
 }
 
 function reset() {
   grid = [];
   for (let r = 0; r < SIZE; r++) grid.push(new Array(SIZE).fill(0)); // 0 = empty
-  queue = [randomPiece(), randomPiece(), randomPiece(), randomPiece()]; // current + next 3
   score = 0;
+  level = 1;
+  queue = [randomPiece(), randomPiece(), randomPiece(), randomPiece()]; // current + next 3
   highest = 1;
   gameOver = false;
   bestAtStart = best;
+  stats = { placed: 0, merges: 0, longestChain: 0, shatters: 0 };
   hold = 0;
   armed = null;
   anims = [];
   popups = [];
   sparkles = [];
   shakes = [];
+  beltStart = -Infinity;                 // conveyor isn't moving
   draw();
 }
 
@@ -44,6 +59,7 @@ function holdPiece() {
   if (hold === 0) {
     hold = queue.shift();
     queue.push(randomPiece());
+    moveConveyor();
   } else {
     [hold, queue[0]] = [queue[0], hold];   // swap the two
   }
@@ -67,11 +83,13 @@ function neighbors(r, c) {
 //
 // Merge rule: every matching neighbor gets absorbed into the placed cell, which
 // goes up ONE tier. Then check again from the new tier, so chains can happen.
-// Tier 7s can't go higher, so instead they shatter and clear the 3x3 area.
+// Tier 7s can't go higher, so instead they shatter and clear the 3x3 area
+// (rocks included). Rocks never merge.
 function mergeSteps(g, r, c) {
   const steps = [];
   while (true) {
     const tier = g[r][c];
+    if (tier === ROCK) break;
     const matches = neighbors(r, c).filter(([a, b]) => g[a][b] === tier);
     if (matches.length === 0) break;
     for (const [a, b] of matches) g[a][b] = 0;
@@ -99,10 +117,15 @@ function mergeSteps(g, r, c) {
 }
 
 // Runs the merge rules on the real board and adds the animations, sounds,
-// score and popups for each step
+// score and popups for each step. Returns how many steps there were.
 function resolveMerges(r, c) {
   const t0 = performance.now();
-  mergeSteps(grid, r, c).forEach((step, i) => {
+  const steps = mergeSteps(grid, r, c);
+  stats.longestChain = Math.max(stats.longestChain, steps.length);
+  steps.forEach((step, i) => {
+    if (step.cleared) stats.shatters++;
+    else stats.merges++;
+
     const chain = i + 1;                 // longer chains = bigger multiplier
     const start = t0 + i * SLIDE_MS;     // each step starts after the previous slide
     const land = start + SLIDE_MS;       // when the slide finishes
@@ -135,6 +158,7 @@ function resolveMerges(r, c) {
     score += gained;
     popups.push({ r, c, text, tier: Math.min(step.tier + 1, MAX_TIER), start: land });
   });
+  return steps.length;
 }
 
 function boardFull() {
@@ -145,7 +169,19 @@ function placePiece(r, c) {
   if (grid[r][c] !== 0) return;          // only empty cells
   grid[r][c] = queue.shift();            // take current piece
   queue.push(randomPiece());             // conveyor moves forward
-  resolveMerges(r, c);
+  moveConveyor();                        // ...and animates it
+  stats.placed++;
+  const steps = resolveMerges(r, c);
+
+  // Level up? Show it in the middle of the board once the merges have landed
+  const newLevel = levelFor(score);
+  if (newLevel > level) {
+    level = newLevel;
+    const delay = (steps + 1) * SLIDE_MS;
+    popups.push({ r: 2, c: 2, text: `LEVEL ${level}!`, tier: 3, start: performance.now() + delay });
+    playChime(784, delay);               // two quick rising notes
+    playChime(1046.5, delay + 90);
+  }
 
   // Keep the best score up to date (and saved) as soon as you pass it
   if (score > best) {

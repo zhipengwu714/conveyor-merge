@@ -88,6 +88,7 @@ function makeSprite(tier) {
 // Draw the tier number in the pixel font. (x, y) = top-left corner,
 // px = screen pixels per font pixel.
 function drawDigit(x, y, tier, px) {
+  if (!DIGITS[tier]) return;             // rocks have no number
   ctx.fillStyle = COLORS[tier];
   DIGITS[tier].forEach((row, dy) => {
     [...row].forEach((ch, dx) => {
@@ -97,7 +98,43 @@ function drawDigit(x, y, tier, px) {
 }
 
 // Build every tier's sprite once at startup (index = tier, 0 unused)
-const SPRITES = COLORS.map((color, tier) => (tier === 0 ? null : makeSprite(tier)));
+const SPRITES = COLORS.map((color, tier) => {
+  if (tier === 0) return null;
+  if (tier === ROCK) return makeRockSprite();
+  return makeSprite(tier);
+});
+
+// The rock is drawn from a small text "picture" (13x11 pixels):
+//   # = outline, + = light, o = rock color, - = shadow and cracks, . = empty
+function makeRockSprite() {
+  const art = [
+    "....#####....",
+    "..##+++oo##..",
+    ".#++ooooooo#.",
+    "#++oo-ooooo-#",
+    "#+ooo--ooo--#",
+    "#oooo-oo-ooo#",
+    "#ooooooo--oo#",
+    ".#oo-oooooo-#",
+    ".#-ooooooo--#",
+    "..##-----##..",
+    "....#####....",
+  ];
+  const colors = { "#": "#2a2a3a", "+": "#b5b5c8", "o": "#8a8a9e", "-": "#5d5d70" };
+  const sprite = document.createElement("canvas");
+  sprite.width = art[0].length;
+  sprite.height = art.length;
+  const g = sprite.getContext("2d");
+  art.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      if (colors[ch]) {
+        g.fillStyle = colors[ch];
+        g.fillRect(x, y, 1, 1);
+      }
+    });
+  });
+  return sprite;
+}
 
 // Draw a gem centered at (x, y). px = screen pixels per sprite pixel.
 // scale is for animations (1 = normal size).

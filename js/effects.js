@@ -67,7 +67,8 @@ function animate() {
   sparkles = sparkles.filter(s => now < s.start + SPARKLE_MS);
   shakes = shakes.filter(s => now < s.start + SHAKE_MS);
   draw();
-  const busy = anims.length + popups.length + sparkles.length + shakes.length > 0;
+  const busy = anims.length + popups.length + sparkles.length + shakes.length > 0
+    || conveyorMoving(now);
   if (busy || screen === "start") requestAnimationFrame(animate);
   else looping = false;
 }
