@@ -11,18 +11,31 @@
   /* Press Start 2P is drawn on an 8px grid, so sizes that are multiples of 8 stay sharp */
   body { background: #1b1b2f; color: #eee; font-family: "Press Start 2P", monospace;
          display: flex; flex-direction: column; align-items: center; margin: 0; }
-  h1 { margin: 24px 0 16px; font-size: 24px; font-weight: normal; }
-  canvas { background: #24243e; border-radius: 8px; cursor: pointer; }
-  button { margin: 16px 0; padding: 10px 16px; font-family: inherit; font-size: 8px;
-           color: #eee; line-height: 1.5;
-           background: #2f2f52; border: 2px solid #555; border-radius: 6px; cursor: pointer; }
-  button:hover { border-color: #ffe066; }
+  /* Hard drop shadow (no blur), one font pixel (24px / 8 = 3px) down and right */
+  h1 { margin: 24px 0 20px; font-size: 24px; font-weight: normal;
+       color: #ffe066; text-shadow: 3px 3px #0d0d1a; }
+
+  /* Pixel frames: four hard box-shadows, one per side, make a 4px border whose
+     corners are left empty, the same cut-corner look as the tiles on the canvas. */
+  canvas { background: #24243e; cursor: pointer;
+           box-shadow: 0 -4px #3d3d6b, 0 4px #3d3d6b, -4px 0 #3d3d6b, 4px 0 #3d3d6b; }
+
+  /* The button is styled like a canvas tile: light top/left edge, shadow bottom/right */
+  button { --edge: #555; --light: #3d3d6b; --dark: #26264a;
+           margin: 28px 0; padding: 12px 16px; border: none; border-radius: 0;
+           font-family: inherit; font-size: 8px; line-height: 1; color: #eee;
+           background: #2f2f52; cursor: pointer;
+           box-shadow: inset 4px 4px var(--light), inset -4px -4px var(--dark),
+                       0 -4px var(--edge), 0 4px var(--edge), -4px 0 var(--edge), 4px 0 var(--edge); }
+  button:hover, button:focus-visible { --edge: #ffe066; outline: none; }
+  /* Pressed: swap light and shadow so it looks pushed in */
+  button:active { --light: #26264a; --dark: #3d3d6b; }
 </style>
 </head>
 <body>
 <h1>Conveyor Merge</h1>
 <canvas id="game" width="420" height="590"></canvas>
-<button id="mute">🔊 SOUND: ON</button>
+<button id="mute">SOUND: ON</button>
 
 <script>
 // ===== Setup =====
@@ -43,6 +56,7 @@ const COLORS = [null, "#9be7ff", "#7cf29a", "#ffe066", "#ffa94d", "#ff6b9d", "#c
 const POINTS = [0, 1, 3, 9, 27, 81, 243, 729];
 
 let grid, queue, score, best = 0, highest, gameOver;
+let screen = "start";  // "start" = how-to-play page, "play" = the game
 
 // ===== Merge animation =====
 // Each merge step adds two kinds of animations to this list:
@@ -76,7 +90,7 @@ let muted = false;
 try { muted = localStorage.getItem("muted") === "true"; } catch (e) {}
 
 function updateMuteButton() {
-  muteButton.textContent = muted ? "🔇 SOUND: OFF" : "🔊 SOUND: ON";
+  muteButton.textContent = muted ? "SOUND: OFF" : "SOUND: ON";
 }
 function toggleMute() {
   muted = !muted;
@@ -198,19 +212,25 @@ function startLoop() {
   requestAnimationFrame(animate);
 }
 
-// Redraw every frame until all merge animations and popups are done
+// Redraw every frame until all merge animations and popups are done.
+// On the start page it keeps going so "CLICK TO START" can blink.
 function animate() {
   const now = performance.now();
   anims = anims.filter(a => now < a.start + (a.type === "slide" ? SLIDE_MS : POP_MS));
   popups = popups.filter(p => now < p.start + POPUP_MS);
   draw();
-  if (anims.length > 0 || popups.length > 0) requestAnimationFrame(animate);
+  if (anims.length > 0 || popups.length > 0 || screen === "start") requestAnimationFrame(animate);
   else looping = false;
 }
 
 // ===== Input =====
 canvas.addEventListener("click", (e) => {
   initAudio();                           // turn sound on (needs a click first)
+  if (screen === "start") {              // leave the start page and begin a game
+    screen = "play";
+    reset();
+    return;
+  }
   if (anims.length > 0) return;          // wait for the merge animation to finish
   if (gameOver) { reset(); return; }
 
@@ -358,16 +378,71 @@ function drawCrystal(x, y, tier, px, scale = 1) {
   ctx.drawImage(sprite, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
 }
 
+// Pixel-font text. size should be a multiple of 8. effect:
+//   "shadow":  hard dark copy one font pixel down-right (no blur)
+//   "outline": dark copies one font pixel up/down/left/right, like a pixel outline
+// Set ctx.textAlign before calling.
+function pixelText(text, x, y, size, color, effect = "none") {
+  ctx.font = `${size}px ${FONT}`;
+  ctx.textBaseline = "middle";
+  const d = size / 8;                    // one pixel of the font
+  ctx.fillStyle = "#0d0d1a";
+  if (effect === "shadow") ctx.fillText(text, x + d, y + d);
+  if (effect === "outline") {
+    for (const [ox, oy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) ctx.fillText(text, x + ox, y + oy);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+// ===== Start page =====
+const STEPS = [
+  ["CLICK AN EMPTY CELL TO PLACE", "THE CRYSTAL IN THE NOW BOX."],
+  ["IT MERGES WITH MATCHING CRYSTALS", "UP, DOWN, LEFT OR RIGHT AND", "BECOMES THE NEXT TIER."],
+  ["MERGES CAN CHAIN. LONGER CHAINS", "MULTIPLY YOUR POINTS."],
+  ["WATCH THE NEXT BOXES TO PLAN AHEAD."],
+  ["THE GAME ENDS WHEN THE BOARD IS FULL."],
+];
+
+function drawStartScreen() {
+  const mid = canvas.width / 2;
+  drawTile(16, 16, 388, 556, "#ffe066");  // one big panel
+  ctx.textAlign = "center";
+  pixelText("HOW TO PLAY", mid, 64, 24, "#ffe066", "shadow");
+
+  // Every tier in a row, small to big, with arrows between
+  for (let t = 1; t <= MAX_TIER; t++) {
+    const x = 66 + (t - 1) * 48;
+    drawCrystal(x, 124, t, 2);
+    if (t < MAX_TIER) pixelText(">", x + 24, 124, 8, "#888");
+  }
+  pixelText("MERGE YOUR WAY UP TO TIER 7", mid, 164, 8, "#aaa");
+
+  // Instructions, each with a small gem as the bullet point
+  ctx.textAlign = "left";
+  let y = 208;
+  STEPS.forEach((lines, i) => {
+    drawCrystal(50, y, i + 1, 1);
+    lines.forEach((line, j) => pixelText(line, 66, y + j * 16, 8, "#eee"));
+    y += lines.length * 16 + 16;
+  });
+
+  ctx.textAlign = "center";
+  pixelText("PRESS M TO MUTE SOUND", mid, 464, 8, "#aaa");
+  // Blink: visible for half a second, hidden for half a second
+  if (Math.floor(performance.now() / 500) % 2 === 0) {
+    pixelText("CLICK TO START", mid, 520, 16, "#fff", "shadow");
+  }
+}
+
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (screen === "start") { drawStartScreen(); return; }
 
   // Conveyor queue
-  ctx.fillStyle = "#aaa";
-  ctx.font = `8px ${FONT}`;
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("NOW", 70, 20);
-  ctx.fillText("NEXT", 270, 20);
+  pixelText("NOW", 70, 20, 8, "#aaa");
+  pixelText("NEXT", 270, 20, 8, "#aaa");
 
   drawTile(26, 36, 88, 88, "#ffe066");   // yellow outline marks the piece you place next
   drawCrystal(70, 80, queue[0], PX_NOW);
@@ -438,50 +513,38 @@ function draw() {
   }
 
   // Score popups: float up about 35px and fade out
-  ctx.font = `16px ${FONT}`;
   ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = "#1b1b2f";                        // dark outline so text stays readable
   for (const p of popups) {
     if (now < p.start) continue;                      // its merge hasn't happened yet
     const t = (now - p.start) / POPUP_MS;             // 0 -> 1
     const x = GRID_X + p.c * CELL + CELL / 2;
-    const y = GRID_Y + p.r * CELL + CELL / 2 - 20 - 35 * t;
+    const y = Math.round(GRID_Y + p.r * CELL + CELL / 2 - 20 - 35 * t); // whole pixels stay sharp
     ctx.globalAlpha = 1 - t * t;                      // stays solid, then fades quickly
-    ctx.strokeText(p.text, x, y);
-    ctx.fillStyle = COLORS[p.tier];
-    ctx.fillText(p.text, x, y);
+    pixelText(p.text, x, y, 16, COLORS[p.tier], "outline");
   }
   ctx.globalAlpha = 1;
 
   // Score: big on the first line, best and top tier smaller underneath
   // (the pixel font is wide, so everything on one line wouldn't fit)
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#eee";
-  ctx.font = `16px ${FONT}`;
-  ctx.fillText(`SCORE ${score}`, canvas.width / 2, 552);
-  ctx.fillStyle = "#aaa";
-  ctx.font = `8px ${FONT}`;
-  ctx.fillText(`BEST ${best}    TOP TIER ${highest}`, canvas.width / 2, 576);
+  const mid = canvas.width / 2;
+  pixelText(`SCORE ${score}`, mid, 552, 16, "#eee", "shadow");
+  pixelText(`BEST ${best}    TOP TIER ${highest}`, mid, 576, 8, "#aaa");
 
-  // Game over overlay (wait until the last merge animation finishes)
+  // Game over: darken the board, then a pixel panel on top
+  // (waits until the last merge animation finishes)
   if (gameOver && anims.length === 0) {
     ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#fff";
-    ctx.font = `32px ${FONT}`;
-    ctx.fillText("GAME OVER", canvas.width / 2, 260);
-    ctx.font = `16px ${FONT}`;
-    ctx.fillText(`FINAL SCORE ${score}`, canvas.width / 2, 310);
-    ctx.fillStyle = "#aaa";
-    ctx.font = `8px ${FONT}`;
-    ctx.fillText("CLICK TO PLAY AGAIN", canvas.width / 2, 345);
+    drawTile(40, 212, 340, 168, "#ff6b9d");
+    ctx.textAlign = "center";
+    pixelText("GAME OVER", mid, 256, 32, "#ff6b9d", "shadow");
+    pixelText(`FINAL SCORE ${score}`, mid, 306, 16, "#fff", "shadow");
+    pixelText("CLICK TO PLAY AGAIN", mid, 348, 8, "#aaa");
   }
 }
 
 reset();
+startLoop();   // keeps the start page's "CLICK TO START" blinking
 // The canvas can't use the pixel font until it has downloaded,
 // so draw once more when it's ready (if it never loads, monospace is used)
 document.fonts.load(`16px ${FONT}`).then(() => draw(), () => {});
