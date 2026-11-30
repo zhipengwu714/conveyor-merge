@@ -47,6 +47,40 @@ const POPUP_MS = 700;  // how long a popup stays on screen
 let popups = [];
 let looping = false;   // true while the animation loop is running
 
+// ===== Sound =====
+// Sounds are generated with the Web Audio API (built into the browser),
+// so there are no sound files to load.
+let audio = null;
+// Musical note (in Hz) for each tier a merge creates. Index = tier.
+// They're from a pentatonic scale, so a chain sounds like a rising melody.
+const NOTES = [0, 0, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+
+function initAudio() {
+  // Browsers only allow sound after the player interacts with the page,
+  // so this runs on click instead of when the page loads.
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === "suspended") audio.resume();
+}
+
+// Short chime for a merge into `tier`, played `delayMs` from now
+function playMergeSound(tier, delayMs) {
+  if (!audio) return;
+  const t = audio.currentTime + delayMs / 1000;
+  // Two tones: the main note plus a quieter one an octave higher for sparkle
+  for (const [mult, vol, type] of [[1, 0.25, "sine"], [2, 0.08, "triangle"]]) {
+    const osc = audio.createOscillator();   // makes the tone
+    const gain = audio.createGain();        // controls its volume
+    osc.type = type;
+    osc.frequency.value = NOTES[tier] * mult;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);    // quick fade in
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);  // ring out
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.32);
+  }
+}
+
 // ===== Game logic =====
 function randomPiece() {
   // Mostly low tiers so the board fills up if you don't merge well
@@ -93,6 +127,7 @@ function resolveMerges(r, c) {
     }
     grid[r][c] = tier + 1;
     anims.push({ type: "pop", r, c, tier: tier + 1, start: start + SLIDE_MS });
+    playMergeSound(tier + 1, start + SLIDE_MS - t0);   // chime when the pop lands
     chain++;
     const gained = POINTS[tier + 1] * chain;   // longer chains = bigger multiplier
     score += gained;
@@ -141,6 +176,7 @@ function animate() {
 
 // ===== Input =====
 canvas.addEventListener("click", (e) => {
+  initAudio();                           // turn sound on (needs a click first)
   if (anims.length > 0) return;          // wait for the merge animation to finish
   if (gameOver) { reset(); return; }
 
