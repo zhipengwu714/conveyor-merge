@@ -68,6 +68,10 @@ These numbers were tuned by simulating hundreds of games with a simple bot. In t
 - Best score saved between visits
 - Scales down to fit phone screens
 
+## Design
+
+See [DESIGN.md](DESIGN.md) for the design document: goals, how each mechanic works and why, and how the difficulty was balanced with simulated games.
+
 ## Running it locally
 
 There's nothing to install or build.
