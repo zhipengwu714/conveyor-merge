@@ -322,6 +322,31 @@ function drawDigit(x, y, tier, px) {
 // Build every tier's sprite once at startup (index = tier, 0 unused)
 const SPRITES = COLORS.map((color, tier) => (tier === 0 ? null : makeSprite(tier)));
 
+// ===== Pixel-art tiles (board cells and queue boxes) =====
+// Built from 4px blocks (same size as a board gem's pixels): a dark outline with
+// the corners cut off, a light top/left edge and a shadow on the bottom/right,
+// so each cell looks like a raised block.
+const P = PX_BOARD;
+const TILE = { outline: "#17172b", fill: "#2f2f52", light: "#3d3d6b", shadow: "#26264a" };
+
+function drawTile(x, y, w, h, outline = TILE.outline) {
+  // Outline, drawn as two overlapping rectangles so the 4 corner blocks stay empty
+  ctx.fillStyle = outline;
+  ctx.fillRect(x + P, y, w - 2 * P, h);
+  ctx.fillRect(x, y + P, w, h - 2 * P);
+  // Inside of the tile
+  ctx.fillStyle = TILE.fill;
+  ctx.fillRect(x + P, y + P, w - 2 * P, h - 2 * P);
+  // Light along the top and left edges
+  ctx.fillStyle = TILE.light;
+  ctx.fillRect(x + P, y + P, w - 2 * P, P);
+  ctx.fillRect(x + P, y + P, P, h - 2 * P);
+  // Shadow along the bottom and right edges
+  ctx.fillStyle = TILE.shadow;
+  ctx.fillRect(x + P, y + h - 2 * P, w - 2 * P, P);
+  ctx.fillRect(x + w - 2 * P, y + P, P, h - 2 * P);
+}
+
 // ===== Drawing =====
 // Draw a gem centered at (x, y). px = screen pixels per sprite pixel.
 // scale is for animations (1 = normal size).
@@ -344,19 +369,15 @@ function draw() {
   ctx.fillText("NOW", 70, 20);
   ctx.fillText("NEXT", 270, 20);
 
-  ctx.strokeStyle = "#ffe066";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(25, 35, 90, 90);
+  drawTile(26, 36, 88, 88, "#ffe066");   // yellow outline marks the piece you place next
   drawCrystal(70, 80, queue[0], PX_NOW);
-  drawDigit(103, 111, queue[0], 2);      // tier number in the box's bottom-right corner
+  drawDigit(100, 106, queue[0], 2);     // tier number in the box's bottom-right corner
 
   for (let i = 1; i < queue.length; i++) {
     const qx = 130 + i * 70;
-    ctx.strokeStyle = "#555";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(qx - 30, 50, 60, 60);
+    drawTile(qx - 30, 50, 60, 60, "#555");
     drawCrystal(qx, 80, queue[i], PX_NEXT);
-    drawDigit(qx + 20, 97, queue[i], 2);
+    drawDigit(qx + 16, 92, queue[i], 2);
   }
 
   // Grid
@@ -365,8 +386,7 @@ function draw() {
     for (let c = 0; c < SIZE; c++) {
       const x = GRID_X + c * CELL;
       const y = GRID_Y + r * CELL;
-      ctx.fillStyle = "#2f2f52";
-      ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
+      drawTile(x + 2, y + 2, CELL - 4, CELL - 4);
 
       // The grid already holds the final tier, but while a merge is animating
       // the merge cell should show the tier of the step currently playing.
@@ -386,7 +406,7 @@ function draw() {
       }
       if (tier !== 0) {
         drawCrystal(x + CELL / 2, y + CELL / 2, tier, PX_BOARD, scale);
-        drawDigit(x + CELL - 14, y + CELL - 16, tier, 2);   // bottom-right corner
+        drawDigit(x + CELL - 18, y + CELL - 20, tier, 2);   // bottom-right corner
       }
     }
   }
