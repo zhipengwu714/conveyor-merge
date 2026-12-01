@@ -46,6 +46,7 @@ function autoDrop() {
   stats.dropped++;
   armed = null;                          // cancel a half-finished tap on a phone
   popups.push({ r, c, text: "TOO SLOW!", tier: 5, start: performance.now() });
+  flashes.push({ r, c, start: performance.now() });   // flash the landing cell
   playChime(196, 0);                     // low note
   placePiece(r, c);
 }

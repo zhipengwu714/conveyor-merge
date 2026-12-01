@@ -46,6 +46,7 @@ function reset() {
   popups = [];
   sparkles = [];
   shakes = [];
+  flashes = [];
   beltStart = -Infinity;                 // conveyor isn't moving
   resetTimer();                          // timed mode: full time for the first move
   draw();
@@ -127,6 +128,8 @@ function resolveMerges(r, c) {
   const t0 = performance.now();
   const steps = mergeSteps(grid, r, c);
   stats.longestChain = Math.max(stats.longestChain, steps.length);
+  // For the chain summary popup (see the end of this function)
+  let total = 0, lastLand = t0, lastTier = 1, shattered = false;
   steps.forEach((step, i) => {
     if (step.cleared) stats.shatters++;
     else stats.merges++;
@@ -161,8 +164,20 @@ function resolveMerges(r, c) {
       text = chain > 1 ? `+${gained} x${chain}` : `+${gained}`;
     }
     score += gained;
-    popups.push({ r, c, text, tier: Math.min(step.tier + 1, MAX_TIER), start: land });
+    total += gained;
+    lastLand = land;
+    lastTier = Math.min(step.tier + 1, MAX_TIER);
+    if (step.cleared) shattered = true;
+    // A single merge gets its own popup right away
+    if (steps.length === 1) popups.push({ r, c, text, tier: lastTier, start: land });
   });
+
+  // A chain gets ONE summary popup when it finishes, like "3 MERGES +102".
+  // (Playtest feedback: one popup per step overlapped and couldn't be read.)
+  if (steps.length > 1) {
+    const text = (shattered ? "SHATTER " : "") + `${steps.length} MERGES +${total}`;
+    popups.push({ r, c, text, tier: lastTier, start: lastLand, ms: CHAIN_POPUP_MS });
+  }
   return steps.length;
 }
 
@@ -173,6 +188,9 @@ function boardFull() {
 function placePiece(r, c) {
   if (grid[r][c] !== 0) return;          // only empty cells
   grid[r][c] = queue.shift();            // take current piece
+  // TOP TIER counts placed crystals too, not only ones made by merging
+  // (playtest feedback: it showed 1 while tier 2 crystals were on the board)
+  if (grid[r][c] !== ROCK) highest = Math.max(highest, grid[r][c]);
   queue.push(randomPiece());             // conveyor moves forward
   moveConveyor();                        // ...and animates it
   stats.placed++;

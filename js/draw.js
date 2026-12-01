@@ -191,12 +191,21 @@ function draw() {
   }
   ctx.globalAlpha = 1;
 
+  // Timed mode auto-drop: a pink square closes in on the landing cell, twice
+  for (const f of flashes) {
+    const t = (now - f.start) / FLASH_MS;             // 0 -> 1
+    const pulse = (t * 2) % 1;                        // 0 -> 1, two times
+    const cx = GRID_X + f.c * CELL + CELL / 2;
+    const cy = GRID_Y + f.r * CELL + CELL / 2;
+    drawRing(cx, cy, (CELL / 2) * (1.5 - 0.5 * pulse), "#ff6b9d", PX_BOARD, 1 - 0.6 * pulse);
+  }
+
   // Score popups: float up about 35px and fade out
   ctx.textAlign = "center";
   ctx.font = `16px ${FONT}`;                          // so measureText below is right
   for (const p of popups) {
     if (now < p.start) continue;                      // its merge hasn't happened yet
-    const t = (now - p.start) / POPUP_MS;             // 0 -> 1
+    const t = (now - p.start) / (p.ms || POPUP_MS);   // 0 -> 1
     // Keep long popups (like "SHATTER +2187") from going off the canvas edge
     const half = ctx.measureText(p.text).width / 2 + 8;
     const cellX = GRID_X + p.c * CELL + CELL / 2;

@@ -18,7 +18,14 @@ let anims = [];
 // Kept in their own list because they last longer, and you shouldn't have to
 // wait for them to finish before placing the next piece.
 const POPUP_MS = 700;  // how long a popup stays on screen
-let popups = [];
+const CHAIN_POPUP_MS = 1300;  // a chain's summary popup stays longer so it can be read
+let popups = [];       // { r, c, text, tier, start, ms (optional, else POPUP_MS) }
+
+// Timed mode: when the crystal drops by itself, its landing cell flashes so the
+// player can find it. Two pulses, slower than 3 per second (safe for people
+// sensitive to flashing). { r, c, start }
+const FLASH_MS = 800;
+let flashes = [];
 
 // Sparkles: little square particles that burst out of merges and shatters.
 // Each one stores where and when it started plus its speed, and its position
@@ -64,12 +71,13 @@ function startLoop() {
 function animate() {
   const now = performance.now();
   anims = anims.filter(a => now < a.start + DURATION[a.type]);
-  popups = popups.filter(p => now < p.start + POPUP_MS);
+  popups = popups.filter(p => now < p.start + (p.ms || POPUP_MS));
   sparkles = sparkles.filter(s => now < s.start + SPARKLE_MS);
   shakes = shakes.filter(s => now < s.start + SHAKE_MS);
+  flashes = flashes.filter(f => now < f.start + FLASH_MS);
   updateTimer(now);                      // timed mode (timer.js)
   draw();
-  const busy = anims.length + popups.length + sparkles.length + shakes.length > 0
+  const busy = anims.length + popups.length + sparkles.length + shakes.length + flashes.length > 0
     || conveyorMoving(now) || timerRunning();
   if (busy || screen === "start") requestAnimationFrame(animate);
   else looping = false;
