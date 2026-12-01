@@ -2,7 +2,7 @@
 
 A pixel-art merge puzzle game made with plain JavaScript and HTML5 Canvas.
 
-**[▶ Play it in your browser](https://zhipengwu714.github.io/conveyor-merge/)**: works on desktop and phones.
+[Play it in your browser](https://zhipengwu714.github.io/conveyor-merge/). It works on desktop and phones.
 
 <p>
   <img src="screenshots/gameplay.png" alt="Gameplay: a 5x5 board of pixel-art crystals with HOLD, NOW and NEXT boxes above it" width="380">
@@ -14,16 +14,16 @@ A pixel-art merge puzzle game made with plain JavaScript and HTML5 Canvas.
 - **Classic:** no timer. Take as long as you like on each move.
 - **Timed:** each move has a time limit, shown by a bar above the board: 5 seconds at level 1, dropping to 3 seconds at level 5. If time runs out, the conveyor drops the crystal on a random empty cell. The timer waits while merges are animating.
 
-Each mode keeps its own **top 5 scores**, shown on the start page and on the game over screen.
+Each mode keeps its own top 5 scores, shown on the start page and on the game over screen.
 
 ## How to play
 
-- Crystals arrive on a conveyor. The **NOW** box shows the crystal you place next, and the **NEXT** boxes show the three after it.
-- Click an empty cell to place the crystal. It merges with matching crystals directly **up, down, left or right**, and they become one crystal of the next tier.
-- Merges can **chain**: if the new crystal matches its neighbors, it merges again. Each step of a chain multiplies the points.
-- There are **7 tiers**. When two tier 7s touch, they **shatter** and clear every crystal in the 3×3 area around them.
-- Put a crystal in the **HOLD** box to save it for later, and swap it back when you need it.
-- As your score grows you reach higher **levels**, and **rocks** start arriving on the conveyor. Rocks never merge; only a shatter clears them.
+- Crystals arrive on a conveyor. The NOW box shows the crystal you place next, and the NEXT boxes show the three after it.
+- Click an empty cell to place the crystal. It merges with matching crystals directly up, down, left or right, and they become one crystal of the next tier.
+- Merges can chain: if the new crystal matches its neighbors, it merges again. Each step of a chain multiplies the points.
+- There are 7 tiers. When two tier 7s touch, they shatter and clear every crystal in the 3×3 area around them.
+- Put a crystal in the HOLD box to save it for later, and swap it back when you need it.
+- As your score grows you reach higher levels, and rocks start arriving on the conveyor. Rocks never merge; only a shatter clears them.
 - The game ends when the board is full. The game over screen shows your stats (crystals placed, merges, longest chain, shatters, highest tier, level reached) and your top 5 for that mode.
 
 ## Controls
@@ -32,9 +32,9 @@ Each mode keeps its own **top 5 scores**, shown on the start page and on the gam
 | --- | --- | --- |
 | Preview a move | Hover over a cell | Tap a cell once |
 | Place a crystal | Click an empty cell | Tap the same cell again |
-| Hold / swap | Click the HOLD box or press **H** | Tap the HOLD box |
-| Mute sound | Press **M** or the sound button | Sound button |
-| New game / back to menu | **RESTART** / **MENU** buttons (click twice during a game; the score still counts) | Same |
+| Hold / swap | Click the HOLD box or press H | Tap the HOLD box |
+| Mute sound | Press M or the sound button | Sound button |
+| New game / back to menu | RESTART / MENU buttons (click twice during a game; the score still counts) | Same |
 
 The preview outlines the cell you're placing in (yellow), the crystals that would merge in (white), and the crystals a shatter would clear (pink).
 
@@ -62,7 +62,7 @@ Points are multiplied by the step number in a chain: the first merge ×1, the se
 | 4 | 2400 | 9% | 3.5 s |
 | 5 | 4000 | 12% | 3 s |
 
-These numbers were tuned by simulating hundreds of games with a simple bot. In those runs, about half the games reached level 4 and 15% reached level 5. An earlier idea, sending higher-tier crystals at higher levels, actually made the game *easier* in the simulations, since those crystals are worth more points. Rocks were used instead.
+A simple bot played hundreds of simulated games to tune these numbers. In those runs, about half the games reached level 4 and 15% reached level 5. An earlier idea, sending higher-tier crystals at higher levels, made the game easier in the simulations because those crystals are worth more points, so rocks replaced it.
 
 ## Features
 
@@ -84,7 +84,7 @@ See [DESIGN.md](DESIGN.md) for the design document: goals, how each mechanic wor
 There's nothing to install or build.
 
 1. Clone or download this repository.
-2. Open `index.html` in a browser, or use the VS Code **Live Server** extension.
+2. Open `index.html` in a browser, or use the VS Code Live Server extension.
 
 The pixel font loads from Google Fonts, so it needs an internet connection. Without one, the game still works and uses a plain monospace font.
 
